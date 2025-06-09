@@ -156,10 +156,12 @@ perform_operation() {
         if [ "$operation" = "move" ]; then
             mv "$source" "$destination"
             # Adjust file timestamp based on EXIF data
-            exif_date=$("$exiftool_path" -CreateDate -d "%Y:%m:%d %H:%M:%S" "$destination" 2>/dev/null | grep "Create Date" | awk '{print $4}')
-            if [ ! -z "$exif_date" ]; then
-                touch -d "$exif_date" "$destination"
-                log_message "Adjusted file timestamp to EXIF date: $exif_date" false false
+            exif_datetime=$("$exiftool_path" -CreateDate -d "%Y:%m:%d %H:%M:%S" "$destination" 2>/dev/null | grep "Create Date" | awk '{print $4" "$5}')
+            if [ ! -z "$exif_datetime" ]; then
+                # Convert YYYY:MM:DD HH:MM:SS to YYYY-MM-DD HH:MM:SS format for touch
+                formatted_date=$(echo "$exif_datetime" | sed 's/^\([0-9]\{4\}\):\([0-9]\{2\}\):\([0-9]\{2\}\)/\1-\2-\3/')
+                touch -d "$formatted_date" "$destination"
+                log_message "Adjusted file timestamp to EXIF date: $formatted_date" false false
             fi
         elif [ "$operation" = "mkdir" ]; then
             mkdir -p "$destination"
