@@ -159,9 +159,12 @@ perform_operation() {
             exif_datetime=$("$exiftool_path" -CreateDate -d "%Y:%m:%d %H:%M:%S" "$destination" 2>/dev/null | grep "Create Date" | awk '{print $4" "$5}')
             if [ ! -z "$exif_datetime" ]; then
                 # Convert YYYY:MM:DD HH:MM:SS to YYYY-MM-DD HH:MM:SS format for touch
-                formatted_date=$(echo "$exif_datetime" | sed 's/^\([0-9]\{4\}\):\([0-9]\{2\}\):\([0-9]\{2\}\)/\1-\2-\3/')
-                touch -d "$formatted_date" "$destination"
-                log_message "Adjusted file timestamp to EXIF date: $formatted_date" false false
+                # Replace only the first two colons with dashes (in date part)
+                formatted_date=$(echo "$exif_datetime" | sed 's/:/\-/' | sed 's/:/\-/')
+                touch -d "$formatted_date" "$destination" 2>/dev/null
+                if [ $? -eq 0 ]; then
+                    log_message "Adjusted file timestamp to EXIF date: $formatted_date" false false
+                fi
             fi
         elif [ "$operation" = "mkdir" ]; then
             mkdir -p "$destination"
